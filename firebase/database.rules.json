@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "groups": {
+      "$groupId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "devices": {
+          "$deviceId": {
+            ".validate": "newData.hasChildren(['blob', 'updatedAt']) && newData.child('blob').isString() && newData.child('blob').val().length < 8192"
+          }
+        },
+        "commands": {
+          "$deviceId": {
+            "$commandId": {
+              ".validate": "newData.hasChildren(['blob']) && newData.child('blob').isString() && newData.child('blob').val().length < 2048"
+            }
+          }
+        }
+      }
+    }
+  }
+}
