@@ -3,6 +3,7 @@ package com.trovatelefono.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.trovatelefono.EventLog
 import com.trovatelefono.OwnerCredentials
 import com.trovatelefono.Store
 import com.trovatelefono.backend.Backend
@@ -75,6 +76,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun send(device: DeviceState, type: CommandType) {
         val backend = backend() ?: return
         viewModelScope.launch {
+            EventLog.log("Invio $type a ${device.name}")
             runCatching {
                 backend.signIn()
                 backend.send(device.deviceId, Command(type, store.deviceId, store.deviceName, System.currentTimeMillis()))
@@ -84,7 +86,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     CommandType.STOP_RING -> "Stop inviato a ${device.name}"
                     CommandType.LOCATE -> "Richiesta posizione inviata a ${device.name}"
                 }
-            }.onFailure { message.value = "Invio non riuscito: ${it.message}" }
+            }.onFailure {
+                EventLog.log("Invio $type a ${device.name} non riuscito", it)
+                message.value = "Invio non riuscito: ${it.message}"
+            }
         }
     }
 
@@ -123,6 +128,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val joiner = pairing.host(store.deviceName.take(40), pin, creds.toJson()) { port ->
                     hostState.value = HostState.Waiting(pin, address, port)
                 }
+                EventLog.log("Registrato un nuovo dispositivo: ${joiner.deviceName}")
                 hostState.value = HostState.Done(joiner.deviceName)
             } catch (e: PairingProtocol.WrongPinException) {
                 hostState.value = HostState.Failed("PIN errato. Per sicurezza la sessione è stata chiusa: riprova.")
@@ -153,11 +159,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val json = pairing.join(host, port, pin.trim(), PairingProtocol.Joiner(store.deviceId, store.deviceName))
                 val creds = OwnerCredentials.fromJson(json)
                 store.join(creds)
+                EventLog.log("Questo dispositivo è stato registrato")
                 message.value = "Registrato al proprietario ${creds.ownerName}"
                 changed()
             } catch (e: PairingProtocol.WrongPinException) {
                 message.value = "PIN errato: sull'altro dispositivo avvia di nuovo \"Aggiungi dispositivo\"."
             } catch (e: Exception) {
+                EventLog.log("Registrazione non riuscita", e)
                 message.value = "Registrazione non riuscita: ${e.message}"
             } finally {
                 joining.value = false

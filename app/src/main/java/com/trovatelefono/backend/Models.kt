@@ -22,6 +22,8 @@ data class DeviceState(
     val locationEnabled: Boolean,
     val place: String?,
     val updatedAt: Long,
+    val ringing: Boolean = false,
+    val appVersion: String? = null,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("id", deviceId)
@@ -37,6 +39,8 @@ data class DeviceState(
         put("locOn", locationEnabled)
         place?.let { put("place", it) }
         put("t", updatedAt)
+        put("ring", ringing)
+        appVersion?.let { put("ver", it) }
     }.toString()
 
     companion object {
@@ -57,6 +61,8 @@ data class DeviceState(
                 locationEnabled = o.optBoolean("locOn", true),
                 place = if (o.has("place")) o.getString("place") else null,
                 updatedAt = o.getLong("t"),
+                ringing = o.optBoolean("ring"),
+                appVersion = if (o.has("ver")) o.getString("ver") else null,
             )
         }
     }

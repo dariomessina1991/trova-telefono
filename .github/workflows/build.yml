@@ -27,17 +27,13 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Test e build
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
       - name: Rinomina APK
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk TrovaTelefono-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk TrovaTelefono.apk
+        run: cp app/build/outputs/apk/release/app-release.apk TrovaTelefono.apk
       - uses: actions/upload-artifact@v4
         with:
           name: TrovaTelefono-apk
-          path: |
-            TrovaTelefono.apk
-            TrovaTelefono-debug.apk
+          path: TrovaTelefono.apk
       - name: Pubblica release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

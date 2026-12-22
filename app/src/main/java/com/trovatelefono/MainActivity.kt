@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        TrackerService.createChannels(this)
+        EventLog.log("App aperta")
         if (Store(this).isRegistered) {
             TrackerService.start(this)
             Watchdog.schedule(this)

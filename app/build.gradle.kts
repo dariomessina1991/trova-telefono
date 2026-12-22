@@ -18,8 +18,9 @@ android {
         applicationId = "com.trovatelefono"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // In CI il numero di build cresce a ogni esecuzione, così ogni APK si installa sopra il precedente.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 1
+        versionName = "0.2.0"
 
         buildConfigField("String", "FIREBASE_API_KEY", "\"${cfg("FIREBASE_API_KEY")}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${cfg("FIREBASE_APP_ID")}\"")
@@ -27,11 +28,25 @@ android {
         buildConfigField("String", "FIREBASE_DB_URL", "\"${cfg("FIREBASE_DB_URL")}\"")
     }
 
+    // Chiave di firma fissa, salvata nel repository (privato): ogni nuova versione ha la stessa
+    // firma e si installa sopra la precedente senza disinstallare né rifare la registrazione.
+    // Prima si usava la chiave di debug generata a caso su ogni macchina di CI.
+    signingConfigs {
+        create("fissa") {
+            storeFile = rootProject.file("keystore/trovatelefono.jks")
+            storePassword = "trovatelefono"
+            keyAlias = "trovatelefono"
+            keyPassword = "trovatelefono"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Firmato con la chiave di debug così l'APK di CI si installa direttamente.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("fissa")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("fissa")
         }
     }
     compileOptions {

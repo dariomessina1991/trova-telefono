@@ -272,7 +272,19 @@ private fun DeviceCard(vm: AppViewModel, d: DeviceState, isMe: Boolean) {
     Card(Modifier.fillMaxWidth(), colors = if (isMe) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else CardDefaults.cardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(d.name + if (isMe) " (questo)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Aggiornato ${DateUtils.getRelativeTimeSpanString(d.updatedAt)}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Aggiornato ${DateUtils.getRelativeTimeSpanString(d.updatedAt)}" + (d.appVersion?.let { " · app $it" } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (d.ringing) Text("🔔 Sta squillando", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            val staleMinutes = (System.currentTimeMillis() - d.updatedAt) / 60_000
+            if (!isMe && staleMinutes > maxOf(vm.store.intervalMinutes, 10) * 2 + 5) {
+                Text(
+                    "Nessun segnale da $staleMinutes minuti: su quel telefono l'app potrebbe essere stata chiusa " +
+                        "dal sistema, oppure è spento o senza rete. Lo squillo arriverà solo quando torna attivo.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                )
+            }
             if (d.lat != null && d.lon != null) {
                 val acc = d.accuracyMeters?.let { if (it >= 1000) " ±${(it / 1000).toInt()} km" else " ±${it.toInt()} m" } ?: ""
                 Text("Posizione: ${d.source.label}$acc" + (d.place?.let { " · $it" } ?: ""))
@@ -387,6 +399,22 @@ private fun SettingsScreen(vm: AppViewModel) {
     HorizontalDivider()
     Text("Server (Firebase)", fontWeight = FontWeight.Bold)
     FirebaseConfigEditor(vm) { vm.onConfigChanged() }
+
+    HorizontalDivider()
+    Text("Diagnostica", fontWeight = FontWeight.Bold)
+    Text(
+        "Crea un file con le informazioni sul telefono e il diario degli eventi dell'app, da inviare " +
+            "per capire un problema. Non contiene credenziali, chiavi né PIN.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    val ctx = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            runCatching { com.trovatelefono.Diagnostics.share(ctx) }
+                .onFailure { vm.message.value = "Condivisione non riuscita: ${it.message}" }
+        }) { Text("Condividi diagnostica") }
+        TextButton(onClick = { com.trovatelefono.EventLog.clear(); vm.message.value = "Diario svuotato" }) { Text("Svuota diario") }
+    }
 
     if (registered) {
         HorizontalDivider()
